@@ -1,122 +1,87 @@
-import { useState } from 'react'
-import heroImg from './assets/hero.png'
-import reactLogo from './assets/react.svg'
-import viteLogo from './assets/vite.svg'
-import './App.css'
+import React, { useState, useCallback } from 'react';
+import { AnimatePresence } from 'framer-motion';
+import { Volume2, VolumeX } from 'lucide-react';
+import { invitationData } from './data/invitationData';
+import FrontCover from './components/FrontCover';
+import InvitationPage from './components/InvitationPage';
+import {
+  playBookOpenSound,
+  startBackgroundMusic,
+  setMusicMuted,
+} from './utils/soundEngine';
 
-function App() {
-  const [count, setCount] = useState(0)
+export default function App() {
+  const [isOpened, setIsOpened] = useState(false);
+  const [replayKey, setReplayKey] = useState(0);
+  const [isMusicPlaying, setIsMusicPlaying] = useState(false);
+  const [isMuted, setIsMuted] = useState(false);
+
+  const handleOpenStart = useCallback(() => {
+    if (!isMuted) {
+      playBookOpenSound(false);
+      startBackgroundMusic().then((ok) => {
+        if (ok) setIsMusicPlaying(true);
+      });
+    }
+  }, [isMuted]);
+
+  const handleOpenComplete = useCallback(() => {
+    setIsOpened(true);
+    window.scrollTo({ top: 0, behavior: 'auto' });
+  }, []);
+
+  const handleReplay = useCallback(() => {
+    setIsOpened(false);
+    setReplayKey((prev) => prev + 1);
+    window.scrollTo({ top: 0, behavior: 'auto' });
+  }, []);
+
+  const handleToggleMusic = useCallback(() => {
+    if (isMusicPlaying && !isMuted) {
+      setIsMuted(true);
+      setIsMusicPlaying(false);
+      setMusicMuted(true);
+    } else {
+      setIsMuted(false);
+      setMusicMuted(false);
+      startBackgroundMusic().then((ok) => {
+        setIsMusicPlaying(ok);
+      });
+    }
+  }, [isMusicPlaying, isMuted]);
 
   return (
-    <>
-      <section id="center">
-        <div className="hero">
-          <img src={heroImg} className="base" width="170" height="179" alt="" />
-          <img src={reactLogo} className="framework" alt="React logo" />
-          <img src={viteLogo} className="vite" alt="Vite logo" />
-        </div>
-        <div>
-          <h1>Get started</h1>
-          <p>
-            Edit <code>src/App.jsx</code> and save to test <code>HMR</code>
-          </p>
-        </div>
-        <button
-          type="button"
-          className="counter"
-          onClick={() => setCount((count) => count + 1)}
-        >
-          Count is {count}
-        </button>
-      </section>
+    <div className="app-shell">
+      <AnimatePresence mode="wait">
+        {!isOpened ? (
+          <FrontCover
+            key={`cover-${replayKey}`}
+            data={invitationData}
+            onOpenStart={handleOpenStart}
+            onOpenComplete={handleOpenComplete}
+          />
+        ) : (
+          <InvitationPage
+            key={`invitation-${replayKey}`}
+            data={invitationData}
+            onReplay={handleReplay}
+          />
+        )}
+      </AnimatePresence>
 
-      <div className="ticks"></div>
-
-      <section id="next-steps">
-        <div id="docs">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#documentation-icon"></use>
-          </svg>
-          <h2>Documentation</h2>
-          <p>Your questions, answered</p>
-          <ul>
-            <li>
-              <a href="https://vite.dev/" target="_blank">
-                <img className="logo" src={viteLogo} alt="" />
-                Explore Vite
-              </a>
-            </li>
-            <li>
-              <a href="https://react.dev/" target="_blank">
-                <img className="button-icon" src={reactLogo} alt="" />
-                Learn more
-              </a>
-            </li>
-          </ul>
-        </div>
-        <div id="social">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#social-icon"></use>
-          </svg>
-          <h2>Connect with us</h2>
-          <p>Join the Vite community</p>
-          <ul>
-            <li>
-              <a href="https://github.com/vitejs/vite" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#github-icon"></use>
-                </svg>
-                GitHub
-              </a>
-            </li>
-            <li>
-              <a href="https://chat.vite.dev/" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#discord-icon"></use>
-                </svg>
-                Discord
-              </a>
-            </li>
-            <li>
-              <a href="https://x.com/vite_js" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#x-icon"></use>
-                </svg>
-                X.com
-              </a>
-            </li>
-            <li>
-              <a href="https://bsky.app/profile/vite.dev" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#bluesky-icon"></use>
-                </svg>
-                Bluesky
-              </a>
-            </li>
-          </ul>
-        </div>
-      </section>
-
-      <div className="ticks"></div>
-      <section id="spacer"></section>
-    </>
-  )
+      <button
+        type="button"
+        className={`audio-toggle-btn ${isMusicPlaying && !isMuted ? 'audio-toggle-btn--playing' : ''}`}
+        onClick={handleToggleMusic}
+        aria-label={isMusicPlaying && !isMuted ? 'පසුබිම් සංගීතය නවතන්න' : 'පසුබිම් සංගීතය වාදනය කරන්න'}
+        title={isMusicPlaying && !isMuted ? 'පසුබිම් සංගීතය නවතන්න' : 'පසුබිම් සංගීතය වාදනය කරන්න'}
+      >
+        {isMusicPlaying && !isMuted ? (
+          <Volume2 size={20} strokeWidth={1.8} />
+        ) : (
+          <VolumeX size={20} strokeWidth={1.8} />
+        )}
+      </button>
+    </div>
+  );
 }
-
-export default App
